@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Imran GPT</title>
+
+<style>
+
+:root{
+--bg:#000;
+--text:#fff;
+--card:#111;
+--user:#1e90ff;
+--bot:#333;
+}
+
+body.light{
+--bg:#fff;
+--text:#000;
+--card:#f2f2f2;
+}
+
+body{
+margin:0;
+font-family:Arial;
+display:flex;
+height:100vh;
+background:var(--bg);
+color:var(--text);
+}
+
+#sidebar{
+width:250px;
+background:var(--card);
+padding:10px;
+display:flex;
+flex-direction:column;
+overflow-y:auto;
+}
+
+#newChat{
+padding:8px;
+margin-bottom:10px;
+cursor:pointer;
+}
+
+.chat-item{
+padding:8px;
+margin:4px 0;
+background:#222;
+border-radius:6px;
+cursor:pointer;
+}
+
+.chat-item:hover{
+background:#444;
+}
+
+#chat{
+flex:1;
+display:flex;
+flex-direction:column;
+}
+
+#header{
+display:flex;
+align-items:center;
+justify-content:center;
+gap:10px;
+padding:15px;
+border-bottom:1px solid #333;
+font-weight:bold;
+font-size:22px;
+}
+
+.logo{
+width:40px;
+height:40px;
+border-radius:8px;
+}
+
+#messages{
+flex:1;
+padding:10px;
+overflow-y:auto;
+display:flex;
+flex-direction:column;
+}
+
+.message{
+margin:6px 0;
+padding:10px;
+border-radius:8px;
+max-width:70%;
+}
+
+.user{
+background:var(--user);
+align-self:flex-end;
+}
+
+.bot{
+background:var(--bot);
+align-self:flex-start;
+}
+
+#inputArea{
+display:flex;
+padding:10px;
+background:var(--card);
+}
+
+#inputArea input{
+flex:1;
+padding:10px;
+border:none;
+border-radius:6px;
+}
+
+button{
+margin-left:5px;
+padding:8px;
+cursor:pointer;
+}
+
+#themeToggle{
+position:fixed;
+top:10px;
+right:10px;
+width:45px;
+height:45px;
+border-radius:50%;
+border:none;
+cursor:pointer;
+background:#222;
+color:white;
+font-size:18px;
+transition:0.3s;
+}
+
+#themeToggle:hover{
+transform:scale(1.1);
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="sidebar">
+<button id="newChat" onclick="startNewChat()">➕ Nouveau Chat</button>
+<div id="chatList"></div>
+</div>
+
+<div id="chat">
+
+<div id="header">
+<img src="logo.png" class="logo">
+Imran GPT
+</div>
+
+<div id="messages"></div>
+
+<div id="inputArea">
+<input id="text" placeholder="Écris un message...">
+<button onclick="sendMessage()">Envoyer</button>
+</div>
+
+</div>
+
+<button id="themeToggle" onclick="toggleTheme()">🌙</button>
+
+<script>
+
+let chats = JSON.parse(localStorage.getItem("chats")) || {};
+let currentChat = null;
+let adminMode = localStorage.getItem("admin")==="true";
+
+/* SAVE */
+
+function saveChats(){
+localStorage.setItem("chats",JSON.stringify(chats));
+}
+
+/* NEW CHAT */
+
+function startNewChat(){
+const id="Chat "+(Object.keys(chats).length+1);
+chats[id]=[];
+currentChat=id;
+saveChats();
+updateChatList();
+document.getElementById("messages").innerHTML="";
+}
+
+/* UPDATE LIST */
+
+function updateChatList(){
+const list=document.getElementById("chatList");
+list.innerHTML="";
+Object.keys(chats).forEach(id=>{
+const div=document.createElement("div");
+div.className="chat-item";
+div.textContent=id;
+div.onclick=()=>loadChat(id);
+list.appendChild(div);
+});
+}
+
+/* LOAD */
+
+function loadChat(id){
+currentChat=id;
+const messages=document.getElementById("messages");
+messages.innerHTML="";
+chats[id].forEach(m=>{
+addMessage(m.text,m.type,false);
+});
+}
+
+/* ADD MESSAGE */
+
+function addMessage(text,type,save=true){
+const messages=document.getElementById("messages");
+const div=document.createElement("div");
+div.className="message "+type;
+div.textContent=text;
+messages.appendChild(div);
+messages.scrollTop=messages.scrollHeight;
+
+if(save && currentChat){
+chats[currentChat].push({text,type});
+saveChats();
+}
+}
+
+/* TYPING */
+
+function typingEffect(text){
+
+const messages=document.getElementById("messages");
+
+const typing=document.createElement("div");
+typing.className="message bot";
+typing.textContent="🤖 Je réfléchis...";
+messages.appendChild(typing);
+
+setTimeout(()=>{
+
+typing.remove();
+
+addMessage(text,"bot");
+
+},800);
+}
+
+/* SEND */
+
+function sendMessage(){
+
+const input=document.getElementById("text");
+if(!input.value) return;
+
+if(!currentChat){
+startNewChat();
+}
+
+const message=input.value;
+input.value="";
+
+if(adminMode){
+typingEffect("🤖 "+message);
+return;
+}
+
+addMessage("👤 "+message,"user");
+
+}
+
+/* ENTER */
+
+document.getElementById("text").addEventListener("keydown",function(e){
+if(e.key==="Enter"){
+sendMessage();
+}
+});
+
+/* ADMIN SHORTCUT FIX */
+
+document.addEventListener("keydown",function(e){
+
+if(e.ctrlKey && e.shiftKey && e.code==="KeyB"){
+
+e.preventDefault();
+
+const pass=prompt("Mot de passe admin ?");
+
+if(pass==="031738"){
+adminMode=true;
+localStorage.setItem("admin","true");
+alert("Mode admin activé 🔥");
+}else{
+alert("Mauvais code ❌");
+}
+
+}
+
+});
+
+/* THEME */
+
+function toggleTheme(){
+
+document.body.classList.toggle("light");
+
+if(document.body.classList.contains("light")){
+localStorage.setItem("theme","light");
+document.getElementById("themeToggle").textContent="☀️";
+}else{
+localStorage.setItem("theme","dark");
+document.getElementById("themeToggle").textContent="🌙";
+}
+
+}
+
+/* AUTO THEME */
+
+if(!localStorage.getItem("theme")){
+const hour=new Date().getHours();
+if(hour>=7 && hour<19){
+document.body.classList.add("light");
+document.getElementById("themeToggle").textContent="☀️";
+}
+}else{
+if(localStorage.getItem("theme")==="light"){
+document.body.classList.add("light");
+document.getElementById("themeToggle").textContent="☀️";
+}
+}
+
+updateChatList();
+
+</script>
+
+</body>
+</html>
